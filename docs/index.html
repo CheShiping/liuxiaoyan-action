@@ -19,7 +19,8 @@
 .launch-links a:hover{color:#f1f5ed}
 .launch-links a:focus-visible{outline:2px solid #abffbf;outline-offset:2px}
 @media(max-height:420px){.launch-credit{margin-bottom:8px;padding-block:4px}.launch-links a{min-height:30px}}
-</style><link rel="icon" href="index.icon.png"></head><body><div id="viewport"><div id="syncbar"><span id="sync-status">本机存档</span><div class="actions"><button id="backup">备份</button><button id="fullscreen">全屏</button></div></div><div id="stage"><canvas id="canvas" width="1920" height="1080" tabindex="0">请使用支持 WebGL 2 的现代浏览器。</canvas></div></div><div id="rotate"><p>已显示横版画面 · 横置手机可放大操作区域</p><button id="landscape" class="primary">横屏全屏</button><p class="small">若未切换，请旋转手机并关闭方向锁定。</p></div>
+#plan-dialog{border:1px solid #3a5a45;background:#101d17;color:#e7f5ea;border-radius:2px;padding:20px 22px;width:min(360px,92vw);box-shadow:0 16px 60px #0009}#plan-dialog::backdrop{background:#040a06cc}#plan-dialog strong{font-size:17px;color:#abffbf}#plan-dialog p{color:#a9bcaf;font-size:13px;margin:10px 0 16px}.plan-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;font-size:14px;color:#d5e6d9}.plan-row input{width:110px;padding:8px 10px;background:#0a1410;border:1px solid #3a5a45;color:#eafff0;font:inherit;border-radius:2px}.plan-row input:focus{outline:none;border-color:#8effac}.plan-hint{min-height:1.2em;color:#8effac!important;font-size:12px!important;margin:8px 0 16px!important}.plan-actions{display:flex;flex-wrap:wrap;gap:8px}.plan-actions button{font:inherit;font-size:13px;padding:8px 14px;min-height:36px;cursor:pointer;border-radius:2px}#plan-save{background:#8effac;color:#0a2012;border:1px solid #abffbf;font-weight:700}#plan-reset,#plan-close{background:#17251e;color:#bdd6c5;border:1px solid #4c6455}
+</style><link rel="icon" href="index.icon.png"></head><body><div id="viewport"><div id="syncbar"><span id="sync-status">本机存档</span><div class="actions"><button id="plan-setting">背词设置</button><button id="backup">备份</button><button id="fullscreen">全屏</button></div></div><div id="stage"><canvas id="canvas" width="1920" height="1080" tabindex="0">请使用支持 WebGL 2 的现代浏览器。</canvas></div></div><div id="rotate"><p>已显示横版画面 · 横置手机可放大操作区域</p><button id="landscape" class="primary">横屏全屏</button><p class="small">若未切换，请旋转手机并关闭方向锁定。</p></div>
 <div id="loading"><div class="card">
   <div class="intro"><span class="insignia" aria-hidden="true">◢</span><span>学习行动</span></div>
   <h1>刘晓艳行动</h1>
@@ -38,7 +39,8 @@
   <p class="small">学习进度保存在当前浏览器，可在顶部备份。</p>
   <p id="error" role="alert"></p>
 </div></div>
-<dialog id="backup-dialog"><strong>学习存档备份</strong><p>可下载文件；若 App 不支持下载，请复制下方全部文字保存。</p><textarea id="backup-text" readonly></textarea><button id="download-backup">下载 JSON</button><button id="close-backup">关闭</button></dialog><script>// Local diagnostics only: no uploads, user identifiers, words or save content.
+<dialog id="backup-dialog"><strong>学习存档备份</strong><p>可下载文件；若 App 不支持下载，请复制下方全部文字保存。</p><textarea id="backup-text" readonly></textarea><button id="download-backup">下载 JSON</button><button id="close-backup">关闭</button></dialog>
+<dialog id="plan-dialog"><strong>自定义背词计划</strong><p>设置后覆盖游戏内按钮，对所有词书生效。</p><label class="plan-row">每轮词数 <input id="plan-batch" type="number" min="1" max="100" inputmode="numeric"></label><label class="plan-row">每日目标 <input id="plan-goal" type="number" min="1" max="1000" inputmode="numeric"></label><p id="plan-hint" class="plan-hint"></p><div class="plan-actions"><button id="plan-save" class="primary">保存设置</button><button id="plan-reset">恢复默认</button><button id="plan-close">关闭</button></div></dialog><script>// Local diagnostics only: no uploads, user identifiers, words or save content.
 (()=>{
  const trace={timeOrigin:performance.timeOrigin,events:[],longTasks:[]};
  window.WordPerf=trace;
@@ -169,9 +171,40 @@ document.querySelector('#fullscreen').onclick=landscape;
 document.querySelector('#loading-landscape').onclick=landscape;
 function backup(){document.querySelector('#backup-text').value=WordGame.backup();document.querySelector('#backup-dialog').showModal();}
 document.querySelector('#backup').onclick=backup;document.querySelector('#close-backup').onclick=()=>document.querySelector('#backup-dialog').close();
+const planDialog=document.querySelector('#plan-dialog'),planBatch=document.querySelector('#plan-batch'),planGoal=document.querySelector('#plan-goal'),planHint=document.querySelector('#plan-hint');
+function planReady(){return typeof WordGame!=="undefined"&&typeof WordGame.getPlan==="function"&&!!JSON.parse(WordGame.status()).ready;}
+async function openPlan(){
+  planDialog.showModal();planHint.textContent='';
+  try{
+    await WordGame.connect();
+    const cur=JSON.parse(WordGame.getPlan());
+    planBatch.value=cur.batch;planGoal.value=cur.goal;
+    planHint.textContent=cur.custom?'当前为自定义计划，覆盖游戏内按钮。':'当前为默认计划，游戏内按钮生效。';
+  }catch(error){planHint.textContent='存档尚未就绪，请稍候重试。';}
+}
+document.querySelector('#plan-setting').onclick=openPlan;
+document.querySelector('#plan-close').onclick=()=>planDialog.close();
+document.querySelector('#plan-save').onclick=()=>{
+  try{
+    const batch=Number(planBatch.value),goal=Number(planGoal.value);
+    if(!planReady())throw Error('游戏尚未载入，请进入行动后再设置。');
+    const r=JSON.parse(WordGame.setPlan(batch,goal));
+    if(!r.ok)throw Error(r.error);
+    planHint.textContent='已保存：每轮 '+r.batch+' 词 · 每日 '+r.goal+' 词。重新进入词书页可见。';
+  }catch(error){planHint.textContent=error.message;}
+};
+document.querySelector('#plan-reset').onclick=()=>{
+  try{
+    if(!planReady())throw Error('游戏尚未载入，请稍候重试。');
+    WordGame.clearPlan();
+    const cur=JSON.parse(WordGame.getPlan());
+    planBatch.value=cur.batch;planGoal.value=cur.goal;
+    planHint.textContent='已恢复游戏默认：每轮 '+cur.batch+' 词 · 每日 '+cur.goal+' 词。';
+  }catch(error){planHint.textContent=error.message;}
+};
 document.querySelector('#download-backup').onclick=()=>{const a=document.createElement('a');a.download='刘晓艳行动_学习存档_'+new Date().toISOString().slice(0,10)+'.json';a.href=URL.createObjectURL(new Blob([document.querySelector('#backup-text').value],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
 document.querySelector('#landscape').onclick=landscape;
-const learningFile='learning.js?v=79caa88cf78f4d4f',engineFile='index.js?v=d92672d916821254';
+const learningFile='learning.js?v=0d5e1c55766ec465',engineFile='index.js?v=d92672d916821254';
 // Inlined into the published landing page so the first tap can arrive before either runtime.
 let engine, attemptActive=false, engineStarted=false, launchError=false, resourceError=false, saveConnected=false;
 const overlay=document.querySelector('#loading'),errorLine=document.querySelector('#error');

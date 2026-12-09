@@ -1,6 +1,6 @@
 # 刘晓艳行动
 
-用答题推进关卡，把错过的词留到下一轮复习。内置中考、高考、四级、六级和考研五本词书，也可以带自己的词表来练。
+用答题推进关卡，把错过的词留到下一轮复习。内置中考、高考、四级、六级、考研和专升本核心词六本词书，也可以带自己的词表来练。网页版可自定义每轮词数和每日目标。
 
 **[在 B 站直接玩](https://www.bilibili.com/toy/liuxiaoyan-action/index.html)** · **[关注 Git源宝，支持正版](https://space.bilibili.com/38061207)** · [B 站原视频](https://www.bilibili.com/video/BV1bNsb6fENp/) · [免安装试玩](https://gityuanbao.github.io/liuxiaoyan-action/) · [版本记录](https://github.com/gityuanbao/liuxiaoyan-action/releases)
 
@@ -36,9 +36,13 @@ Windows 和 macOS 版首次启动时会显示「去 B 站支持正版」和原�
 
 ## 从第一轮开始
 
-1. 网页加载后点「进入行动」。在「学习中心」选词书、每日目标和每轮词数，每轮可选 5、10 或 15 词。
+1. 网页加载后点「进入行动」。在「学习中心」选词书、每日目标和每轮词数。
 2. 手机横屏可选「看词选意」或「看意选词」。桌面还能练「拼写单词」。
 3. 答完回顾本轮所有词和释义。错过的词会重点标记，之后答对也保留标记。想单独练的词可以收藏。
+
+### 自定义每轮词数与每日目标
+
+网页版顶部点「背词设置」，填入每轮词数（1-100）和每日目标（1-1000）后保存。设置会覆盖游戏内按钮，对所有词书生效，保存在当前浏览器本地。「恢复默认」回到每轮 10 词、每日 20 词；游戏内和桌面版的按钮仍是原来的固定选项。
 
 ![v58 手机横屏训练复盘，错词以橙色标出](docs/screenshots/v58-mobile-results.png)
 
@@ -51,8 +55,9 @@ Windows 和 macOS 版首次启动时会显示「去 B 站支持正版」和原�
 | 大学英语四级 | 3,836 |
 | 大学英语六级 | 5,390 |
 | 考研英语 | 4,793 |
+| 专升本核心词 | 743 |
 
-词书之间有部分词条重合。「只练基础」按内置常用词频前 2,000 名出题，也可选「全部词汇」或「跳过基础」。筛选适用于今日计划、自主练习和总监挑战，百词挑战需要至少 100 个不同词条。
+词书之间有部分词条重合。「只练基础」按内置常用词频前 2,000 名出题，也可选「全部词汇」或「跳过基础」。筛选适用于今日计划、自主练习和总监挑战，百词挑战需要至少 100 个不同词条。专升本核心词来自刘晓艳专升本课堂笔记，未标注词频，建议用「全部词汇」或「跳过基础」。
 
 ### 导入自己的词书
 
@@ -99,9 +104,19 @@ JSON 可用词条数组，例如 `[{"word":"apple","meaning":"苹果"}]`。纯�
 python -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-修改浏览器适配后，在 `web/` 运行 `npm ci` 和 `npm run build`。重新导出场景或素材时，使用 Godot 4.5.1 导出模板与 `godot/export_presets.cfg` 中的 Web 预设。GitHub Pages 发布目录为 `docs/`。
+修改浏览器适配后，在 `web/` 运行 `npm ci` 和 `npm run build`。重新导出场景或素材时，使用 Godot 4.5.1 导出模板与 `godot/export_presets.cfg` 中的 Web 预设。GitHub Pages 发布目录为 `docs/`。注意 `godot/` 源码目录被 `.gitignore` 排除，仓库只保存 `docs/` 构建产物与 `web/` 构建脚本；新增词书后需先在 `web/` 重新构建，再把生成的 `docs/learning.js` 一起提交。
 
 </details>
+
+## 部署到 GitHub Pages
+
+仓库自带 GitHub Actions 工作流 `.github/workflows/deploy.yml`。把改动推送到 `main` 分支后会自动构建并发布 `docs/` 目录，无需手动操作：
+
+1. 在仓库 Settings → Pages → Build and deployment，把 Source 设为 **GitHub Actions**。
+2. 推送任意改动到 `main`，在 Actions 页签可看到部署进度。
+3. 部署完成后访问 `https://<用户名>.github.io/<仓库名>/`，本仓库为 `https://cheshiping.github.io/liuxiaoyan-action/`。
+
+首次需要在仓库设置里启用 Pages 的 GitHub Actions 来源；之后每次 push 都会自动更新线上版本。
 
 ---
 
